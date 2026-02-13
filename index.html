@@ -1,1 +1,886 @@
+<!DOCTYPE html>
+<html lang="it">
 
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Personal Trainer - Interval Training</title>
+    <meta name="description" content="App di allenamento a intervalli con timer, motivazione e guida vocale">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800;900&display=swap"
+        rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-dark: #0a0a0f;
+            --bg-card: rgba(255, 255, 255, 0.04);
+            --accent-workout: #ff4d4d;
+            --accent-workout-glow: rgba(255, 77, 77, 0.4);
+            --accent-rest: #00d4aa;
+            --accent-rest-glow: rgba(0, 212, 170, 0.4);
+            --accent-ready: #ffd700;
+            --accent-ready-glow: rgba(255, 215, 0, 0.4);
+            --text-primary: #ffffff;
+            --text-secondary: rgba(255, 255, 255, 0.6);
+            --text-muted: rgba(255, 255, 255, 0.35);
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Animated background */
+        .bg-glow {
+            position: fixed;
+            width: 600px;
+            height: 600px;
+            border-radius: 50%;
+            filter: blur(120px);
+            opacity: 0.15;
+            transition: all 1.5s ease;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .bg-glow-1 {
+            top: -200px;
+            left: -100px;
+            background: var(--accent-workout);
+        }
+
+        .bg-glow-2 {
+            bottom: -200px;
+            right: -100px;
+            background: var(--accent-rest);
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            text-align: center;
+            padding: 2rem;
+            max-width: 500px;
+            width: 100%;
+        }
+
+        /* Start Screen */
+        #start-screen {
+            animation: fadeIn 1s ease;
+        }
+
+        #start-screen h1 {
+            font-size: 2.8rem;
+            font-weight: 900;
+            letter-spacing: -1px;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(135deg, #ff4d4d, #ff9f43, #ffd700);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        #start-screen p {
+            font-size: 1.05rem;
+            color: var(--text-secondary);
+            margin-bottom: 2.5rem;
+            line-height: 1.6;
+        }
+
+        .workout-info {
+            display: flex;
+            justify-content: center;
+            gap: 1.5rem;
+            margin-bottom: 2.5rem;
+        }
+
+        .info-card {
+            background: var(--bg-card);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 16px;
+            padding: 1.2rem 1.5rem;
+            backdrop-filter: blur(10px);
+            min-width: 120px;
+        }
+
+        .info-card .value {
+            font-size: 2rem;
+            font-weight: 800;
+            color: var(--accent-workout);
+        }
+
+        .info-card .label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-top: 0.3rem;
+        }
+
+        .info-card:nth-child(2) .value {
+            color: var(--accent-rest);
+        }
+
+        .info-card:nth-child(3) .value {
+            color: var(--accent-ready);
+        }
+
+        .btn-start {
+            background: linear-gradient(135deg, #ff4d4d, #ff6b35);
+            color: white;
+            border: none;
+            padding: 1.1rem 3.5rem;
+            font-size: 1.2rem;
+            font-weight: 700;
+            font-family: 'Outfit', sans-serif;
+            border-radius: 60px;
+            cursor: pointer;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            transition: all 0.3s ease;
+            box-shadow: 0 8px 30px rgba(255, 77, 77, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-start::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .btn-start:hover::before {
+            left: 100%;
+        }
+
+        .btn-start:hover {
+            transform: translateY(-3px) scale(1.03);
+            box-shadow: 0 12px 40px rgba(255, 77, 77, 0.5);
+        }
+
+        .btn-start:active {
+            transform: translateY(0) scale(0.98);
+        }
+
+        /* Timer Screen */
+        #timer-screen {
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .round-indicator {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            margin-bottom: 0.8rem;
+        }
+
+        .phase-title {
+            font-size: 2rem;
+            font-weight: 800;
+            margin-bottom: 2rem;
+            transition: all 0.3s ease;
+        }
+
+        .phase-title.workout {
+            color: var(--accent-workout);
+            text-shadow: 0 0 40px var(--accent-workout-glow);
+        }
+
+        .phase-title.rest {
+            color: var(--accent-rest);
+            text-shadow: 0 0 40px var(--accent-rest-glow);
+        }
+
+        .phase-title.ready {
+            color: var(--accent-ready);
+            text-shadow: 0 0 40px var(--accent-ready-glow);
+            animation: pulse 0.8s ease infinite;
+        }
+
+        .phase-title.countdown {
+            color: var(--accent-ready);
+            text-shadow: 0 0 40px var(--accent-ready-glow);
+        }
+
+        /* Circular Timer */
+        .timer-ring-container {
+            position: relative;
+            width: 280px;
+            height: 280px;
+            margin: 0 auto 2rem;
+        }
+
+        .timer-ring {
+            width: 100%;
+            height: 100%;
+            transform: rotate(-90deg);
+        }
+
+        .timer-ring-bg {
+            fill: none;
+            stroke: rgba(255, 255, 255, 0.06);
+            stroke-width: 6;
+        }
+
+        .timer-ring-progress {
+            fill: none;
+            stroke: var(--accent-workout);
+            stroke-width: 6;
+            stroke-linecap: round;
+            stroke-dasharray: 816.8;
+            stroke-dashoffset: 0;
+            transition: stroke-dashoffset 0.3s linear, stroke 0.5s ease;
+            filter: drop-shadow(0 0 8px var(--accent-workout-glow));
+        }
+
+        .timer-ring-progress.rest {
+            stroke: var(--accent-rest);
+            filter: drop-shadow(0 0 8px var(--accent-rest-glow));
+        }
+
+        .timer-ring-progress.ready {
+            stroke: var(--accent-ready);
+            filter: drop-shadow(0 0 8px var(--accent-ready-glow));
+        }
+
+        .timer-display {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 5rem;
+            font-weight: 900;
+            letter-spacing: -2px;
+            line-height: 1;
+        }
+
+        .timer-display.pulse {
+            animation: timerPulse 1s ease infinite;
+        }
+
+        /* Motivational Message */
+        .motivation {
+            font-size: 1.3rem;
+            font-weight: 600;
+            min-height: 3rem;
+            margin-bottom: 1.5rem;
+            transition: all 0.3s ease;
+            line-height: 1.4;
+        }
+
+        .motivation.workout {
+            color: #ffaa44;
+        }
+
+        .motivation.rest {
+            color: var(--accent-rest);
+        }
+
+        .motivation.ready {
+            color: var(--accent-ready);
+            animation: pulse 0.8s ease infinite;
+        }
+
+        /* Progress Dots */
+        .progress-dots {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            margin-top: 1rem;
+        }
+
+        .dot {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.15);
+            transition: all 0.5s ease;
+        }
+
+        .dot.completed {
+            background: var(--accent-rest);
+            border-color: var(--accent-rest);
+            box-shadow: 0 0 12px var(--accent-rest-glow);
+        }
+
+        .dot.active {
+            background: var(--accent-workout);
+            border-color: var(--accent-workout);
+            box-shadow: 0 0 12px var(--accent-workout-glow);
+            animation: pulse 1.5s ease infinite;
+        }
+
+        /* Complete Screen */
+        #complete-screen {
+            display: none;
+            animation: fadeIn 1s ease;
+        }
+
+        .trophy {
+            font-size: 5rem;
+            margin-bottom: 1rem;
+            animation: bounce 2s ease infinite;
+        }
+
+        #complete-screen h2 {
+            font-size: 2.5rem;
+            font-weight: 900;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(135deg, #ffd700, #ff9f43, #ff4d4d);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        #complete-screen p {
+            font-size: 1.1rem;
+            color: var(--text-secondary);
+            margin-bottom: 2rem;
+            line-height: 1.6;
+        }
+
+        .btn-restart {
+            background: linear-gradient(135deg, #00d4aa, #00b894);
+            color: white;
+            border: none;
+            padding: 1rem 3rem;
+            font-size: 1.1rem;
+            font-weight: 700;
+            font-family: 'Outfit', sans-serif;
+            border-radius: 60px;
+            cursor: pointer;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            transition: all 0.3s ease;
+            box-shadow: 0 8px 30px rgba(0, 212, 170, 0.3);
+        }
+
+        .btn-restart:hover {
+            transform: translateY(-3px) scale(1.03);
+            box-shadow: 0 12px 40px rgba(0, 212, 170, 0.5);
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.6;
+            }
+        }
+
+        @keyframes timerPulse {
+
+            0%,
+            100% {
+                transform: translate(-50%, -50%) scale(1);
+            }
+
+            50% {
+                transform: translate(-50%, -50%) scale(1.08);
+            }
+        }
+
+        @keyframes bounce {
+
+            0%,
+            100% {
+                transform: translateY(0);
+            }
+
+            50% {
+                transform: translateY(-15px);
+            }
+        }
+
+        @keyframes shake {
+
+            0%,
+            100% {
+                transform: translateX(0);
+            }
+
+            25% {
+                transform: translateX(-5px);
+            }
+
+            75% {
+                transform: translateX(5px);
+            }
+        }
+
+        /* Responsive */
+        @media (max-width: 480px) {
+            #start-screen h1 {
+                font-size: 2rem;
+            }
+
+            .timer-ring-container {
+                width: 220px;
+                height: 220px;
+            }
+
+            .timer-display {
+                font-size: 3.8rem;
+            }
+
+            .workout-info {
+                gap: 0.8rem;
+            }
+
+            .info-card {
+                padding: 0.9rem 1rem;
+                min-width: 90px;
+            }
+
+            .info-card .value {
+                font-size: 1.5rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="bg-glow bg-glow-1" id="glow1"></div>
+    <div class="bg-glow bg-glow-2" id="glow2"></div>
+
+    <div class="container">
+        <!-- START SCREEN -->
+        <div id="start-screen">
+            <h1>💪 INTERVAL TRAINER</h1>
+            <p>Allenamento ad alta intensità con intervalli.<br>Sei pronto a dare il massimo?</p>
+
+            <div class="workout-info">
+                <div class="info-card">
+                    <div class="value">20s</div>
+                    <div class="label">Lavoro</div>
+                </div>
+                <div class="info-card">
+                    <div class="value">90s</div>
+                    <div class="label">Riposo</div>
+                </div>
+                <div class="info-card">
+                    <div class="value">3x</div>
+                    <div class="label">Round</div>
+                </div>
+            </div>
+
+            <button class="btn-start" id="btn-start" onclick="startWorkout()">
+                INIZIA ORA 🔥
+            </button>
+        </div>
+
+        <!-- TIMER SCREEN -->
+        <div id="timer-screen">
+            <div class="round-indicator" id="round-indicator">Round 1 / 3</div>
+            <div class="phase-title workout" id="phase-title">PREPARATI!</div>
+
+            <div class="timer-ring-container">
+                <svg class="timer-ring" viewBox="0 0 280 280">
+                    <circle class="timer-ring-bg" cx="140" cy="140" r="130" />
+                    <circle class="timer-ring-progress" id="timer-progress" cx="140" cy="140" r="130" />
+                </svg>
+                <div class="timer-display" id="timer-display">3</div>
+            </div>
+
+            <div class="motivation" id="motivation">Si parte tra poco...</div>
+
+            <div class="progress-dots" id="progress-dots">
+                <div class="dot active" id="dot-1"></div>
+                <div class="dot" id="dot-2"></div>
+                <div class="dot" id="dot-3"></div>
+            </div>
+        </div>
+
+        <!-- COMPLETE SCREEN -->
+        <div id="complete-screen">
+            <div class="trophy">🏆</div>
+            <h2>GRANDE LAVORO!</h2>
+            <p>Hai completato tutti e 3 i round!<br>Sei un campione! 💥</p>
+            <button class="btn-restart" onclick="resetWorkout()">RICOMINCIA 🔄</button>
+        </div>
+    </div>
+
+    <script>
+        // ======= CONFIGURATION =======
+        const WORKOUT_TIME = 20;
+        const REST_TIME = 90;
+        const TOTAL_ROUNDS = 3;
+        const COUNTDOWN_TIME = 3;
+
+        // ======= STATE =======
+        let currentRound = 1;
+        let currentPhase = 'idle'; // idle, countdown, workout, rest
+        let timeLeft = 0;
+        let totalPhaseTime = 0;
+        let timerInterval = null;
+
+        // ======= AUDIO CONTEXT =======
+        let audioCtx = null;
+
+        function getAudioCtx() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            return audioCtx;
+        }
+
+        function playBeep(freq = 880, duration = 0.15, type = 'sine') {
+            try {
+                const ctx = getAudioCtx();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = type;
+                osc.frequency.value = freq;
+                gain.gain.setValueAtTime(0.3, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(ctx.currentTime);
+                osc.stop(ctx.currentTime + duration);
+            } catch (e) { }
+        }
+
+        function playStartSound() {
+            playBeep(1000, 0.15);
+            setTimeout(() => playBeep(1200, 0.15), 160);
+            setTimeout(() => playBeep(1500, 0.3), 320);
+        }
+
+        function playEndSound() {
+            playBeep(800, 0.2);
+            setTimeout(() => playBeep(600, 0.3), 220);
+        }
+
+        function playTickSound() {
+            playBeep(700, 0.08, 'square');
+        }
+
+        function playWarningSound() {
+            playBeep(900, 0.12);
+            setTimeout(() => playBeep(900, 0.12), 200);
+        }
+
+        function playVictorySound() {
+            playBeep(800, 0.15);
+            setTimeout(() => playBeep(1000, 0.15), 180);
+            setTimeout(() => playBeep(1200, 0.15), 360);
+            setTimeout(() => playBeep(1500, 0.4), 540);
+        }
+
+        // ======= MOTIVATIONAL MESSAGES =======
+        const workoutMessages = [
+            "DAI CHE CE LA FAI! 💪",
+            "NON MOLLARE! SEI FORTE!",
+            "SPINGI AL MASSIMO! 🔥",
+            "ANCORA UN PO'! FORZA!",
+            "SEI UNA BESTIA! 🦁",
+            "NIENTE TI FERMA!",
+            "BRUCIA TUTTO! 🔥🔥",
+            "PIÙ FORTE! PIÙ VELOCE!",
+            "IL DOLORE È TEMPORANEO!",
+            "OGNI SECONDO CONTA!",
+            "SEI INARRESTABILE! ⚡",
+            "DAI GAS! ESPLODI! 💥",
+            "QUESTO È IL TUO MOMENTO!",
+            "SENTI IL FUOCO DENTRO! 🔥",
+            "LA FATICA PASSA, LA GLORIA RESTA!"
+        ];
+
+        const restMessages = [
+            "Respira profondamente... 🧘",
+            "Ottimo lavoro, recupera...",
+            "Bevi un sorso d'acqua 💧",
+            "Rilassati e preparati...",
+            "Bravo! Stai andando forte 💪",
+            "Recupera le energie...",
+            "Respirazione controllata... 🌬️",
+            "Sei a buon punto!",
+        ];
+
+        const warningMessages = [
+            "⚠️ PREPARATI A RIPARTIRE!",
+            "🔥 TRA POCO SI RIPARTE!",
+            "⚡ RISCALDATI, STA PER INIZIARE!",
+            "💪 PRONTO PER IL PROSSIMO ROUND?",
+        ];
+
+        function getRandomMessage(arr) {
+            return arr[Math.floor(Math.random() * arr.length)];
+        }
+
+        // ======= DOM ELEMENTS =======
+        const startScreen = document.getElementById('start-screen');
+        const timerScreen = document.getElementById('timer-screen');
+        const completeScreen = document.getElementById('complete-screen');
+        const roundIndicator = document.getElementById('round-indicator');
+        const phaseTitle = document.getElementById('phase-title');
+        const timerDisplay = document.getElementById('timer-display');
+        const timerProgress = document.getElementById('timer-progress');
+        const motivation = document.getElementById('motivation');
+        const glow1 = document.getElementById('glow1');
+        const glow2 = document.getElementById('glow2');
+
+        // Ring circumference
+        const CIRCUMFERENCE = 2 * Math.PI * 130; // r=130
+
+        function updateProgress(fraction) {
+            const offset = CIRCUMFERENCE * (1 - fraction);
+            timerProgress.style.strokeDashoffset = offset;
+        }
+
+        // ======= SCREEN MANAGEMENT =======
+        function showScreen(screen) {
+            startScreen.style.display = 'none';
+            timerScreen.style.display = 'none';
+            completeScreen.style.display = 'none';
+            screen.style.display = 'block';
+        }
+
+        // ======= UPDATE VISUALS =======
+        function setPhaseVisuals(phase) {
+            // Reset classes (keep base class on SVG element)
+            phaseTitle.className = 'phase-title';
+            timerProgress.setAttribute('class', 'timer-ring-progress');
+            motivation.className = 'motivation';
+            timerDisplay.className = 'timer-display';
+
+            if (phase === 'countdown') {
+                phaseTitle.classList.add('countdown');
+                phaseTitle.textContent = 'PREPARATI!';
+                motivation.textContent = 'Si parte tra poco...';
+                timerDisplay.classList.add('pulse');
+                glow1.style.background = '#ffd700';
+                glow2.style.background = '#ff9f43';
+            } else if (phase === 'workout') {
+                phaseTitle.classList.add('workout');
+                phaseTitle.textContent = '🔥 ALLENAMENTO!';
+                // timerProgress keeps default red from base class
+                motivation.classList.add('workout');
+                glow1.style.background = '#ff4d4d';
+                glow1.style.opacity = '0.25';
+                glow2.style.background = '#ff6b35';
+                glow2.style.opacity = '0.25';
+            } else if (phase === 'rest') {
+                phaseTitle.classList.add('rest');
+                phaseTitle.textContent = '😌 RIPOSO';
+                timerProgress.classList.add('rest');
+                motivation.classList.add('rest');
+                glow1.style.background = '#00d4aa';
+                glow1.style.opacity = '0.15';
+                glow2.style.background = '#00b894';
+                glow2.style.opacity = '0.15';
+            } else if (phase === 'ready') {
+                phaseTitle.classList.add('ready');
+                phaseTitle.textContent = '⚡ PREPARATI!';
+                timerProgress.classList.add('ready');
+                motivation.classList.add('ready');
+                glow1.style.background = '#ffd700';
+                glow1.style.opacity = '0.3';
+                glow2.style.background = '#ff9f43';
+                glow2.style.opacity = '0.3';
+            }
+        }
+
+        function updateDots() {
+            for (let i = 1; i <= TOTAL_ROUNDS; i++) {
+                const dot = document.getElementById(`dot-${i}`);
+                dot.className = 'dot';
+                if (i < currentRound) {
+                    dot.classList.add('completed');
+                } else if (i === currentRound) {
+                    dot.classList.add('active');
+                }
+            }
+        }
+
+        // ======= TIMER LOGIC =======
+        function startWorkout() {
+            showScreen(timerScreen);
+            currentRound = 1;
+            updateDots();
+            startCountdown();
+        }
+
+        function startCountdown() {
+            currentPhase = 'countdown';
+            timeLeft = COUNTDOWN_TIME;
+            totalPhaseTime = COUNTDOWN_TIME;
+            roundIndicator.textContent = `ROUND ${currentRound} / ${TOTAL_ROUNDS}`;
+            setPhaseVisuals('countdown');
+            timerDisplay.textContent = timeLeft;
+            updateProgress(1);
+
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                timerDisplay.textContent = timeLeft;
+                updateProgress(timeLeft / totalPhaseTime);
+                playTickSound();
+
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    startWorkoutPhase();
+                }
+            }, 1000);
+        }
+
+        function startWorkoutPhase() {
+            currentPhase = 'workout';
+            timeLeft = WORKOUT_TIME;
+            totalPhaseTime = WORKOUT_TIME;
+            setPhaseVisuals('workout');
+            timerDisplay.textContent = timeLeft;
+            updateProgress(1);
+            playStartSound();
+            motivation.textContent = getRandomMessage(workoutMessages);
+
+            let msgCounter = 0;
+
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                timerDisplay.textContent = timeLeft;
+                updateProgress(timeLeft / totalPhaseTime);
+
+                // Change motivational message every 4 seconds
+                msgCounter++;
+                if (msgCounter % 4 === 0) {
+                    motivation.textContent = getRandomMessage(workoutMessages);
+                    motivation.style.animation = 'none';
+                    motivation.offsetHeight; // trigger reflow
+                    motivation.style.animation = 'fadeIn 0.3s ease';
+                }
+
+                // Tick sound for last 5 seconds
+                if (timeLeft <= 5 && timeLeft > 0) {
+                    playTickSound();
+                }
+
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    playEndSound();
+
+                    if (currentRound >= TOTAL_ROUNDS) {
+                        // All rounds completed!
+                        finishWorkout();
+                    } else {
+                        startRestPhase();
+                    }
+                }
+            }, 1000);
+        }
+
+        function startRestPhase() {
+            currentPhase = 'rest';
+            timeLeft = REST_TIME;
+            totalPhaseTime = REST_TIME;
+            setPhaseVisuals('rest');
+            timerDisplay.textContent = timeLeft;
+            updateProgress(1);
+            motivation.textContent = getRandomMessage(restMessages);
+
+            let msgCounter = 0;
+            let warningStarted = false;
+
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                timerDisplay.textContent = timeLeft;
+                updateProgress(timeLeft / totalPhaseTime);
+
+                // Change message every 15 seconds during rest
+                msgCounter++;
+                if (msgCounter % 15 === 0 && timeLeft > 15) {
+                    motivation.textContent = getRandomMessage(restMessages);
+                }
+
+                // Warning when 10 seconds left
+                if (timeLeft === 10 && !warningStarted) {
+                    warningStarted = true;
+                    setPhaseVisuals('ready');
+                    motivation.textContent = getRandomMessage(warningMessages);
+                    playWarningSound();
+                }
+
+                // Tick for last 5 seconds
+                if (timeLeft <= 5 && timeLeft > 0) {
+                    playTickSound();
+                    timerDisplay.classList.add('pulse');
+                }
+
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    currentRound++;
+                    updateDots();
+                    startCountdown();
+                }
+            }, 1000);
+        }
+
+        function finishWorkout() {
+            currentPhase = 'idle';
+            playVictorySound();
+
+            // Mark all dots as completed
+            for (let i = 1; i <= TOTAL_ROUNDS; i++) {
+                const dot = document.getElementById(`dot-${i}`);
+                dot.className = 'dot completed';
+            }
+
+            setTimeout(() => {
+                showScreen(completeScreen);
+                glow1.style.background = '#ffd700';
+                glow1.style.opacity = '0.2';
+                glow2.style.background = '#ff4d4d';
+                glow2.style.opacity = '0.2';
+            }, 1500);
+        }
+
+        function resetWorkout() {
+            clearInterval(timerInterval);
+            currentRound = 1;
+            currentPhase = 'idle';
+            showScreen(startScreen);
+            glow1.style.background = '#ff4d4d';
+            glow1.style.opacity = '0.15';
+            glow2.style.background = '#00d4aa';
+            glow2.style.opacity = '0.15';
+        }
+    </script>
+</body>
+
+</html>
