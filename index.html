@@ -604,6 +604,21 @@
             setTimeout(() => playBeep(1500, 0.4), 540);
         }
 
+        // ======= SPEECH SYNTHESIS =======
+        function speak(text) {
+            try {
+                if ('speechSynthesis' in window) {
+                    window.speechSynthesis.cancel();
+                    const utterance = new SpeechSynthesisUtterance(text);
+                    utterance.lang = 'it-IT';
+                    utterance.rate = 1.1;
+                    utterance.pitch = 1.0;
+                    utterance.volume = 1.0;
+                    window.speechSynthesis.speak(utterance);
+                }
+            } catch (e) { }
+        }
+
         // ======= MOTIVATIONAL MESSAGES =======
         const workoutMessages = [
             "DAI CHE CE LA FAI! 💪",
@@ -791,6 +806,11 @@
                     playTickSound();
                 }
 
+                // Voice at 5 seconds remaining
+                if (timeLeft === 5) {
+                    speak('Dai dai manca poco!');
+                }
+
                 if (timeLeft <= 0) {
                     clearInterval(timerInterval);
                     playEndSound();
@@ -834,6 +854,7 @@
                     setPhaseVisuals('ready');
                     motivation.textContent = getRandomMessage(warningMessages);
                     playWarningSound();
+                    speak('Preparati, si riparte!');
                 }
 
                 // Tick for last 5 seconds
